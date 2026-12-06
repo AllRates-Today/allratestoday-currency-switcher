@@ -33,6 +33,7 @@ require_once ARTCS_DIR . '/includes/settings.php';
 require_once ARTCS_DIR . '/includes/rates.php';
 require_once ARTCS_DIR . '/includes/currency.php';
 require_once ARTCS_DIR . '/includes/prices.php';
+require_once ARTCS_DIR . '/includes/fixed-prices.php';
 require_once ARTCS_DIR . '/includes/switcher.php';
 require_once ARTCS_DIR . '/includes/orders.php';
 if ( is_admin() ) {

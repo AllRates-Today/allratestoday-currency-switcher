@@ -78,6 +78,26 @@ add_filter(
 );
 
 /**
+ * Enabled payment gateways, id => title.
+ *
+ * @return array<string,string>
+ */
+function artcs_admin_gateways() {
+	static $list = null;
+	if ( null === $list ) {
+		$list = array();
+		if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
+			foreach ( WC()->payment_gateways()->payment_gateways() as $gateway ) {
+				if ( 'yes' === $gateway->enabled ) {
+					$list[ $gateway->id ] = wp_strip_all_tags( $gateway->get_title() );
+				}
+			}
+		}
+	}
+	return $list;
+}
+
+/**
  * One editable currency row.
  *
  * @param int|string $i   Row index (or "__i__" for the template).
@@ -116,6 +136,15 @@ function artcs_admin_row( $i, $row ) {
 					'pretty'  => __( 'Pretty (x.99)', 'allratestoday-currency-switcher' ),
 				) as $value => $text ) {
 					echo '<option value="' . esc_attr( $value ) . '"' . selected( $row['rounding'] ?? 'none', $value, false ) . '>' . esc_html( $text ) . '</option>';
+				}
+				?>
+			</select>
+		</td>
+		<td>
+			<select multiple size="3" name="<?php echo esc_attr( $name ); ?>[gateways][]" title="<?php esc_attr_e( 'None selected = all payment methods', 'allratestoday-currency-switcher' ); ?>" style="min-width:9em">
+				<?php
+				foreach ( artcs_admin_gateways() as $gid => $gtitle ) {
+					echo '<option value="' . esc_attr( $gid ) . '"' . ( in_array( $gid, (array) ( $row['gateways'] ?? array() ), true ) ? ' selected' : '' ) . '>' . esc_html( $gtitle ) . '</option>';
 				}
 				?>
 			</select>
@@ -185,6 +214,7 @@ function artcs_render_admin_page() {
 						<th><?php esc_html_e( 'Extra fee', 'allratestoday-currency-switcher' ); ?></th>
 						<th><?php esc_html_e( 'Decimals', 'allratestoday-currency-switcher' ); ?></th>
 						<th><?php esc_html_e( 'Rounding', 'allratestoday-currency-switcher' ); ?></th>
+						<th><?php esc_html_e( 'Payment methods', 'allratestoday-currency-switcher' ); ?></th>
 						<th></th>
 					</tr>
 				</thead>

@@ -65,31 +65,76 @@ function artcs_convert( $amount, $code = '', $round_pretty = true ) {
 }
 
 /**
- * Filter callback for product and variation prices.
+ * Price of $type ('price'|'regular'|'sale') for the shopper's currency.
+ * A fixed price set on the product for that currency wins; otherwise the store
+ * price is converted.
  *
- * @param mixed $price Price in the store currency ('' when not set).
+ * @param mixed           $price   Price in the store currency ('' when not set).
+ * @param WC_Product|null $product Product or variation.
+ * @param string          $type    Which price.
  * @return mixed
  */
-function artcs_filter_product_price( $price ) {
-	if ( '' === $price || null === $price || ! is_numeric( $price ) || ! artcs_should_convert() ) {
+function artcs_product_price( $price, $product, $type ) {
+	if ( ! artcs_should_convert() ) {
+		return $price;
+	}
+	if ( $product instanceof WC_Product ) {
+		$fixed = artcs_fixed_price( $product, artcs_current_currency(), $type );
+		if ( null !== $fixed ) {
+			return $fixed;
+		}
+	}
+	if ( '' === $price || null === $price || ! is_numeric( $price ) ) {
 		return $price;
 	}
 	return artcs_convert( (float) $price );
 }
-foreach ( array(
-	'woocommerce_product_get_price',
-	'woocommerce_product_get_regular_price',
-	'woocommerce_product_get_sale_price',
-	'woocommerce_product_variation_get_price',
-	'woocommerce_product_variation_get_regular_price',
-	'woocommerce_product_variation_get_sale_price',
-	'woocommerce_variation_prices_price',
-	'woocommerce_variation_prices_regular_price',
-	'woocommerce_variation_prices_sale_price',
-) as $artcs_hook ) {
-	add_filter( $artcs_hook, 'artcs_filter_product_price', 50 );
+
+/**
+ * Filter: active price.
+ *
+ * @param mixed      $price   Price.
+ * @param WC_Product $product Product.
+ * @return mixed
+ */
+function artcs_filter_price( $price, $product = null ) {
+	return artcs_product_price( $price, $product, 'price' );
 }
-unset( $artcs_hook );
+
+/**
+ * Filter: regular price.
+ *
+ * @param mixed      $price   Price.
+ * @param WC_Product $product Product.
+ * @return mixed
+ */
+function artcs_filter_regular_price( $price, $product = null ) {
+	return artcs_product_price( $price, $product, 'regular' );
+}
+
+/**
+ * Filter: sale price.
+ *
+ * @param mixed      $price   Price.
+ * @param WC_Product $product Product.
+ * @return mixed
+ */
+function artcs_filter_sale_price( $price, $product = null ) {
+	return artcs_product_price( $price, $product, 'sale' );
+}
+
+foreach ( array(
+	'price'   => 'artcs_filter_price',
+	'regular' => 'artcs_filter_regular_price',
+	'sale'    => 'artcs_filter_sale_price',
+) as $artcs_type => $artcs_cb ) {
+	$artcs_suffix = 'price' === $artcs_type ? 'price' : $artcs_type . '_price';
+	add_filter( 'woocommerce_product_get_' . $artcs_suffix, $artcs_cb, 50, 2 );
+	add_filter( 'woocommerce_product_variation_get_' . $artcs_suffix, $artcs_cb, 50, 2 );
+	// Variation price ranges pass ($price, $variation, $parent).
+	add_filter( 'woocommerce_variation_prices_' . $artcs_suffix, $artcs_cb, 50, 2 );
+}
+unset( $artcs_type, $artcs_cb, $artcs_suffix );
 
 /**
  * WooCommerce caches variation price ranges; keep one cache per currency and rate.
@@ -217,3 +262,23 @@ function artcs_cart_hash( $hash ) {
 	return artcs_should_convert() ? md5( $hash . artcs_current_currency() ) : $hash;
 }
 add_filter( 'woocommerce_cart_hash', 'artcs_cart_hash', 50 );
+
+/**
+ * Offer only the payment methods the merchant allowed for the shopper's currency
+ * (for gateways that cannot charge every currency).
+ *
+ * @param array $gateways Available gateways keyed by id.
+ * @return array
+ */
+function artcs_filter_gateways( $gateways ) {
+	if ( artcs_is_backoffice() || ! is_array( $gateways ) ) {
+		return $gateways;
+	}
+	$code    = artcs_current_currency();
+	$allowed = artcs_currencies()[ $code ]['gateways'] ?? array();
+	if ( empty( $allowed ) ) {
+		return $gateways;
+	}
+	return array_intersect_key( $gateways, array_flip( $allowed ) );
+}
+add_filter( 'woocommerce_available_payment_gateways', 'artcs_filter_gateways', 50 );

@@ -19,6 +19,8 @@ Shoppers pick a currency and see every price, the cart, shipping and the checkou
 * **Unlimited currencies.** Add as many as you sell in.
 * **Automatic exchange rates** from AllRatesToday (live mid-market rates, 160+ currencies), updated every hour, twice a day or daily. One API request per update, however many currencies you add.
 * **Manual rates** for any currency you want to fix yourself.
+* **Fixed prices per currency** (optional) on any product or variation, for exact price points like €19 or ¥2,000. Everything else converts automatically.
+* **Payment methods per currency**: offer only the gateways that can charge each currency.
 * **Extra fee per currency** (e.g. +2% to cover card conversion costs).
 * **Rounding**: to the currency's decimals, always up, to the nearest whole number, or "pretty" prices ending in .99.
 * **Geolocation**: new shoppers start in their country's currency (uses WooCommerce geolocation or a Cloudflare country header).
@@ -33,7 +35,7 @@ Automatic rates need an AllRatesToday API key. Get a free API key at [allratesto
 
 = Payment gateways =
 
-The order is created in the shopper's currency, so the payment gateway must accept that currency. Stripe, PayPal and most card gateways accept many currencies; check your gateway's list before enabling a currency.
+The order is created in the shopper's currency, so the payment gateway must accept that currency. Stripe, PayPal and most card gateways accept many currencies. For a gateway that doesn't, limit each currency to the payment methods that can charge it.
 
 == Installation ==
 
@@ -62,7 +64,11 @@ WooCommerce reports each order in its own currency. The order screen also shows 
 
 = Can I set different prices per currency? =
 
-Not in this version. Use a manual rate, an extra fee, and rounding to get the price points you want.
+Yes. On the product (or each variation) you'll find "Fixed prices per currency" under the normal price. Fill in a regular and optional sale price for any currency; leave it empty to convert automatically. The sale price follows the product's sale schedule.
+
+= My payment gateway can't charge every currency. =
+
+In the settings, pick the payment methods allowed for each currency. Shoppers paying in that currency see only those methods. Leave it empty to allow all.
 
 == Changelog ==
 

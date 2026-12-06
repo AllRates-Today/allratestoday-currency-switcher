@@ -7,7 +7,8 @@
  *   interval      hourly|twicedaily|daily
  *   geolocation   bool   default shoppers to their country's currency
  *   floating      none|left|right
- *   currencies    list of rows: code, mode (auto|manual), rate, fee (%), decimals, rounding (none|up|nearest|pretty)
+ *   currencies    list of rows: code, mode (auto|manual), rate, fee (%), decimals, rounding (none|up|nearest|pretty),
+ *                 gateways (payment method ids allowed in this currency; empty = all)
  *
  * @package AllRatesToday_Currency_Switcher
  */
@@ -78,6 +79,7 @@ function artcs_currencies() {
 			'fee'      => 0.0,
 			'decimals' => (int) get_option( 'woocommerce_price_num_decimals', 2 ),
 			'rounding' => 'none',
+			'gateways' => array(),
 		),
 	);
 	foreach ( (array) artcs_settings()['currencies'] as $row ) {
@@ -92,6 +94,7 @@ function artcs_currencies() {
 			'fee'      => (float) ( $row['fee'] ?? 0 ),
 			'decimals' => max( 0, min( 4, (int) ( $row['decimals'] ?? 2 ) ) ),
 			'rounding' => in_array( $row['rounding'] ?? 'none', array( 'none', 'up', 'nearest', 'pretty' ), true ) ? $row['rounding'] : 'none',
+			'gateways' => isset( $row['gateways'] ) && is_array( $row['gateways'] ) ? array_values( $row['gateways'] ) : array(),
 		);
 	}
 	return $out;
@@ -130,6 +133,7 @@ function artcs_sanitize_settings( $input ) {
 			'fee'      => max( -50, min( 50, (float) str_replace( ',', '.', (string) ( $row['fee'] ?? '0' ) ) ) ),
 			'decimals' => max( 0, min( 4, (int) ( $row['decimals'] ?? 2 ) ) ),
 			'rounding' => in_array( $row['rounding'] ?? 'none', array( 'none', 'up', 'nearest', 'pretty' ), true ) ? $row['rounding'] : 'none',
+			'gateways' => isset( $row['gateways'] ) && is_array( $row['gateways'] ) ? array_values( array_unique( array_filter( array_map( 'sanitize_key', $row['gateways'] ) ) ) ) : array(),
 		);
 	}
 	return $out;
