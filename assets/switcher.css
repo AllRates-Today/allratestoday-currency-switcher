@@ -1,0 +1,8 @@
+.artcs-switcher { display: inline-block; font-size: 0.95em; }
+.artcs-switcher select { padding: 0.2em 0.4em; max-width: 12em; }
+.artcs-switcher .artcs-label { margin-right: 0.3em; }
+.artcs-links a, .artcs-links .artcs-current { margin-right: 0.6em; }
+.artcs-links .artcs-current { font-weight: 700; }
+.artcs-floating { position: fixed; bottom: 1rem; z-index: 9999; background: #fff; color: #111; padding: 0.5rem 0.75rem; border-radius: 0.5rem; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); }
+.artcs-floating-left { left: 1rem; }
+.artcs-floating-right { right: 1rem; }
